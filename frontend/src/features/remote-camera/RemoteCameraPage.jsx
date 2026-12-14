@@ -11,31 +11,48 @@ export function RemoteCameraPage() {
   const [isStreaming, setIsStreaming] = useState(false)
   const [connectionStatus, setConnectionStatus] = useState('initializing') // 'initializing' | 'connecting' | 'connected' | 'error'
   const [facingMode, setFacingMode] = useState('environment') // 'environment' (back) | 'user' (front)
+  const [isSwitchingCamera, setIsSwitchingCamera] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const peerRef = useRef(null)
   const callRef = useRef(null)
+  const isManualSwitchRef = useRef(false)
 
   // Start phone camera
   const startLocalStream = useCallback(async (facing) => {
     try {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop())
+        streamRef.current = null
+        // Give mobile camera hardware a brief moment to release the previous sensor
+        await new Promise((resolve) => setTimeout(resolve, 150))
       }
 
-      const constraints = {
-        video: {
-          facingMode: { ideal: facing },
-          width: { ideal: 1280, max: 1920 },
-          height: { ideal: 720, max: 1080 },
-          frameRate: { ideal: 30 },
-        },
-        audio: false,
+      let mediaStream = null
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { exact: facing },
+            width: { ideal: 1280, max: 1920 },
+            height: { ideal: 720, max: 1080 },
+            frameRate: { ideal: 30 },
+          },
+          audio: false,
+        })
+      } catch (exactErr) {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facing },
+          },
+          audio: false,
+        })
       }
 
-      const mediaStream = await navigator.mediaDevices.getUserMedia(constraints)
+      mediaStream.getVideoTracks().forEach((track) => {
+        track.enabled = true
+      })
       streamRef.current = mediaStream
 
       if (videoRef.current) {
@@ -54,20 +71,52 @@ export function RemoteCameraPage() {
     }
   }, [])
 
-  // Switch between back and front camera
+  // Switch between back and front camera seamlessly via WebRTC replaceTrack
   const toggleFacingMode = async () => {
+    if (isSwitchingCamera) return
+    setIsSwitchingCamera(true)
+
     const nextMode = facingMode === 'environment' ? 'user' : 'environment'
     setFacingMode(nextMode)
-    const newStream = await startLocalStream(nextMode)
-    if (newStream && callRef.current && peerRef.current) {
-      // Re-call desktop with the new camera track
-      try {
+
+    try {
+      // Grab the existing RTCRtpSender before stopping the previous local track
+      const pc = callRef.current?.peerConnection
+      const senders = pc ? pc.getSenders() : []
+      const videoSender =
+        senders.find((s) => s.track && s.track.kind === 'video') ||
+        senders.find((s) => !s.track)
+
+      const newStream = await startLocalStream(nextMode)
+      if (!newStream) return
+
+      const newVideoTrack = newStream.getVideoTracks()[0]
+
+      if (videoSender && newVideoTrack) {
+        await videoSender.replaceTrack(newVideoTrack)
+      } else if (callRef.current && peerRef.current && roomCode) {
+        // Fallback re-call if peerConnection sender is unavailable
         const desktopPeerId = `rehab-desktop-${roomCode}`
-        callRef.current.close()
-        callRef.current = peerRef.current.call(desktopPeerId, newStream)
-      } catch (e) {
-        console.warn('Re-call with new track failed:', e)
+        isManualSwitchRef.current = true
+        try {
+          callRef.current.close()
+        } catch (e) {}
+        const newCall = peerRef.current.call(desktopPeerId, newStream)
+        callRef.current = newCall
+        newCall.on('close', () => {
+          if (isManualSwitchRef.current) {
+            isManualSwitchRef.current = false
+            return
+          }
+          setConnectionStatus('error')
+          setErrorMessage('Laptop telah menutup sambungan.')
+          setIsStreaming(false)
+        })
       }
+    } catch (err) {
+      console.warn('Gagal mengganti kamera:', err)
+    } finally {
+      setIsSwitchingCamera(false)
     }
   }
 
@@ -135,6 +184,10 @@ export function RemoteCameraPage() {
           })
 
           call.on('close', () => {
+            if (isManualSwitchRef.current) {
+              isManualSwitchRef.current = false
+              return
+            }
             setConnectionStatus('error')
             setErrorMessage('Laptop telah menutup sambungan.')
             setIsStreaming(false)
@@ -198,10 +251,11 @@ export function RemoteCameraPage() {
         <button
           type="button"
           onClick={toggleFacingMode}
-          className="bg-black/60 backdrop-blur-md border border-white/20 text-white rounded-full p-2.5 active:scale-95 transition-transform"
+          disabled={isSwitchingCamera}
+          className="bg-black/60 backdrop-blur-md border border-white/20 text-white rounded-full p-2.5 active:scale-95 transition-transform disabled:opacity-50"
           title="Ubah Kamera Belakang / Depan"
         >
-          <SwitchCamera className="size-5" />
+          <SwitchCamera className={`size-5 ${isSwitchingCamera ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
@@ -212,6 +266,7 @@ export function RemoteCameraPage() {
           playsInline
           muted
           autoPlay
+          style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }}
           className="absolute inset-0 w-full h-full object-cover"
         />
 

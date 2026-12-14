@@ -79,15 +79,16 @@ export function PhoneCameraConnectModal({
         })
 
         peer.on('call', (call) => {
-          if (!isMounted) return
-          setStatus('connecting')
+          if (peer.destroyed) return
+          if (isMounted) setStatus('connecting')
 
           call.answer()
 
           call.on('stream', (remoteStream) => {
-            if (!isMounted) return
+            if (peer.destroyed) return
+            const firstConnect = !isConnectedRef.current
             isConnectedRef.current = true
-            setStatus('connected')
+            if (isMounted) setStatus('connected')
             setTimeout(() => {
               onStreamConnected(remoteStream, {
                 roomCode,
@@ -95,8 +96,10 @@ export function PhoneCameraConnectModal({
                 peer,
                 call,
               })
-              onClose()
-            }, 500)
+              if (firstConnect && isMounted) {
+                onClose()
+              }
+            }, firstConnect ? 500 : 100)
           })
 
           call.on('error', (err) => {

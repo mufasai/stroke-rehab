@@ -30,6 +30,11 @@ const MENU_ITEMS = [
     id: 'calibration',
     label: 'Kalibrasi',
     path: '/calibration',
+  },
+  {
+    id: 'guide',
+    label: 'Panduan',
+    path: '/panduan',
   }
 ]
 
@@ -48,7 +53,7 @@ export function Sidebar({ onCloseMobile, isMobile = false }) {
       const nextVal = !prev
       localStorage.setItem('stroke_therapy_dev_mode', String(nextVal))
       window.dispatchEvent(new Event('storage'))
-      if (!nextVal && location.pathname !== '/therapy') {
+      if (!nextVal && location.pathname !== '/therapy' && location.pathname !== '/panduan') {
         navigate('/therapy')
       }
       return nextVal
@@ -58,7 +63,7 @@ export function Sidebar({ onCloseMobile, isMobile = false }) {
   // Filter menu based on dev mode
   const visibleMenuItems = isDevMode
     ? MENU_ITEMS
-    : MENU_ITEMS.filter((item) => item.id === 'therapy')
+    : MENU_ITEMS.filter((item) => item.id === 'therapy' || item.id === 'guide')
 
   return (
     <div className="w-full h-full bg-card border-r border-border min-h-screen flex flex-col">

@@ -21,7 +21,7 @@ export function QualityStatusCard({
       bgClass: 'bg-slate-700 text-white',
       icon: Hand,
       label: 'SIAP LATIHAN',
-      subText: 'Atur posisi tangan, lalu klik Mulai Hitung Latihan',
+      subText: 'Atur posisi tangan, lalu klik tombol Mulai Hitung',
       badgeText: 'Pra-Sesi',
     }
   } else if (sessionPhase === 'WAITING_NEUTRAL') {

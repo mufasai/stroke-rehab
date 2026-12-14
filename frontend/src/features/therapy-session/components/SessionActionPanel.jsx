@@ -90,7 +90,7 @@ export function SessionActionPanel({
             }
           >
             <Play className={`size-4 shrink-0 ${isCameraActive ? 'fill-white text-white' : 'fill-muted-foreground text-muted-foreground'}`} />
-            <span>Mulai Hitung Latihan (Set 0°)</span>
+            <span>Mulai Hitung (Set 0°)</span>
           </Button>
           <p className="text-[11px] text-muted-foreground text-center leading-relaxed px-1">
             {isCameraActive

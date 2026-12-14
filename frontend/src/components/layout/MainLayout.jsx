@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
+import { CoachMarksTour } from '@/components/common/CoachMarksTour'
 
 export function MainLayout({ children }) {
   const location = useLocation()
@@ -44,6 +45,8 @@ export function MainLayout({ children }) {
           {children}
         </main>
       </div>
+
+      <CoachMarksTour />
     </div>
   )
 }

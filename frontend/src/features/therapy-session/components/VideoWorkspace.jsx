@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Camera, Eye, Volume2, VideoOff, Scan, Smartphone, ArrowLeftRight } from 'lucide-react'
+import { Camera, Eye, Volume2, VideoOff, Scan, Smartphone, ArrowLeftRight, Play, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 export function VideoWorkspace({
@@ -28,19 +28,28 @@ export function VideoWorkspace({
   onStopCamera,
   onOpenPhoneConnectModal = () => {},
   isPhoneConnected = false,
+  sessionStatus = 'ready',
+  onStartSession = null,
 }) {
   const [showGuide, setShowGuide] = useState(true)
+  const isPreviewMode = sessionStatus === 'ready'
 
   // Dynamic adaptive state for detection guide box
   let guideBorder = 'border-cyan-400 drop-shadow-[0_0_12px_rgba(34,211,238,0.7)]'
   let guideBadge = 'bg-cyan-950/90 text-cyan-300 border-cyan-400/60'
-  let guideText = 'Arahkan Telapak Tangan ke Area Ini'
+  let guideText = isPreviewMode
+    ? 'Mode Preview — Posisikan Tangan, Lalu Klik "Mulai Hitung"'
+    : 'Arahkan Telapak Tangan ke Area Ini'
 
   if (isHandDetected) {
     if (isWrongHand) {
       guideBorder = 'border-rose-500 drop-shadow-[0_0_20px_rgba(244,63,94,0.95)] animate-pulse'
       guideBadge = 'bg-rose-950/95 text-rose-200 border-rose-500 font-bold'
       guideText = `⚠️ Terdeteksi Tangan ${detectedHand}! Program: Tangan ${affectedHand}`
+    } else if (isPreviewMode) {
+      guideBorder = 'border-sky-400 drop-shadow-[0_0_14px_rgba(56,189,248,0.75)]'
+      guideBadge = 'bg-sky-950/95 text-sky-200 border-sky-400/70 font-semibold'
+      guideText = `Tangan ${detectedHand || 'Pasien'} Terdeteksi — Klik "Mulai Hitung" untuk Memulai`
     } else if (quality === 'compensatory') {
       guideBorder = 'border-amber-400 drop-shadow-[0_0_15px_rgba(251,191,36,0.85)]'
       guideBadge = 'bg-amber-950/90 text-amber-300 border-amber-400/60 animate-pulse'
@@ -57,7 +66,10 @@ export function VideoWorkspace({
   }
 
   return (
-    <div className="bg-card border border-border rounded-xl p-3 sm:p-4 shadow-sm flex flex-col space-y-3 min-w-0">
+    <div
+      data-tour="video-workspace"
+      className="bg-card border border-border rounded-xl p-3 sm:p-4 shadow-sm flex flex-col space-y-3 min-w-0"
+    >
       {/* Video Viewport Container */}
       <div
         className={`relative w-full rounded-lg overflow-hidden flex items-center justify-center border border-border/80 bg-slate-950 transition-all ${
@@ -152,6 +164,35 @@ export function VideoWorkspace({
                 </div>
               </div>
             )}
+
+            {/* Arahan Klik Mulai Hitung saat Kamera Aktif namun Sesi Belum Dimulai */}
+            {isPreviewMode && (
+              <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 rounded-xl bg-slate-900/45 backdrop-blur-md border border-white/25 px-3.5 py-2.5 shadow-lg">
+                <div className="flex items-start sm:items-center gap-2.5 text-white min-w-0">
+                  <div className="size-7 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-sky-200 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                    <Info className="size-4" />
+                  </div>
+                  <div className="text-[11px] sm:text-xs leading-snug drop-shadow-xs">
+                    <span className="font-bold text-sky-200">Penghitungan Belum Aktif: </span>
+                    <span className="text-white/95">
+                      Atur posisi tangan di dalam kotak panduan, lalu klik{' '}
+                      <strong className="text-emerald-300">Mulai Hitung</strong> untuk memulai sesi.
+                    </span>
+                  </div>
+                </div>
+                {onStartSession && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={onStartSession}
+                    className="bg-emerald-600/90 hover:bg-emerald-600 backdrop-blur-sm text-white text-xs font-bold h-8 px-3.5 shrink-0 w-full sm:w-auto cursor-pointer shadow-sm border border-emerald-400/40"
+                  >
+                    <Play className="size-3.5 mr-1.5 fill-white" />
+                    <span>Mulai Hitung</span>
+                  </Button>
+                )}
+              </div>
+            )}
           </>
         )}
 
@@ -191,35 +232,48 @@ export function VideoWorkspace({
       </div>
 
       {/* Video Control Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3 pt-1 text-xs">
-        {/* Device Selection & Phone Connect Button */}
-        <div className="flex items-center gap-2 w-full md:w-auto">
-          <label htmlFor="camera-select" className="text-muted-foreground font-medium shrink-0">
-            Sumber Kamera:
-          </label>
-          <select
-            id="camera-select"
-            value={selectedCameraId}
-            onChange={(e) => onSelectCamera(e.target.value)}
-            disabled={isPhoneConnected}
-            className="h-8 rounded-md border border-input bg-background px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60 flex-1 md:flex-initial"
-          >
-            {isPhoneConnected ? (
-              <option value="phone">📱 Kamera HP (Wireless Top-Down)</option>
-            ) : availableCameras.length > 0 ? (
-              availableCameras.map((cam) => (
-                <option key={cam.deviceId} value={cam.deviceId}>
-                  {cam.label}
-                </option>
-              ))
-            ) : (
-              <option value="">Tidak Ada Kamera</option>
-            )}
-          </select>
+      <div className="flex flex-col gap-2.5 pt-1 text-xs">
+        {/* Baris 1: Pemilihan Sumber Kamera & Tombol Hentikan Kamera */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <label htmlFor="camera-select" className="text-muted-foreground font-medium shrink-0">
+              Sumber Kamera:
+            </label>
+            <select
+              id="camera-select"
+              value={selectedCameraId}
+              onChange={(e) => onSelectCamera(e.target.value)}
+              disabled={isPhoneConnected}
+              className="h-8 min-w-0 w-full sm:max-w-[280px] truncate rounded-md border border-input bg-background px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60"
+            >
+              {isPhoneConnected ? (
+                <option value="phone">📱 Kamera HP (Wireless Top-Down)</option>
+              ) : availableCameras.length > 0 ? (
+                availableCameras.map((cam) => (
+                  <option key={cam.deviceId} value={cam.deviceId}>
+                    {cam.label}
+                  </option>
+                ))
+              ) : (
+                <option value="">Tidak Ada Kamera</option>
+              )}
+            </select>
+          </div>
+
+          {isCameraActive && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onStopCamera}
+              className="h-8 text-xs text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700 shrink-0 cursor-pointer"
+            >
+              Hentikan Kamera
+            </Button>
+          )}
         </div>
 
-        {/* Visual, Audio, and Landmark Toggles */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        {/* Baris 2: Visual, Audio, Landmark, & Balik Deteksi */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 border-t border-border/60">
           <label className="flex items-center gap-1.5 cursor-pointer text-muted-foreground hover:text-foreground shrink-0 select-none">
             <input
               type="checkbox"
@@ -256,7 +310,7 @@ export function VideoWorkspace({
           <button
             type="button"
             onClick={onToggleInvertDetection}
-            className={`flex items-center gap-1.5 text-xs py-1 px-2.5 rounded border transition-colors cursor-pointer active:scale-95 shrink-0 ${
+            className={`sm:ml-auto flex items-center gap-1.5 text-xs py-1 px-2.5 rounded-md border transition-colors cursor-pointer active:scale-95 shrink-0 ${
               invertHandDetection
                 ? 'bg-amber-50 border-amber-300 text-amber-900 font-semibold shadow-xs'
                 : 'bg-background hover:bg-secondary-100 border-input text-muted-foreground hover:text-foreground'
@@ -266,17 +320,6 @@ export function VideoWorkspace({
             <ArrowLeftRight className="size-3.5 text-primary-600" />
             <span>{invertHandDetection ? 'Deteksi: Dibalik' : 'Balik Deteksi'}</span>
           </button>
-
-          {isCameraActive && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onStopCamera}
-              className="h-7 text-xs text-muted-foreground hover:text-destructive shrink-0"
-            >
-              Hentikan Kamera
-            </Button>
-          )}
         </div>
       </div>
     </div>

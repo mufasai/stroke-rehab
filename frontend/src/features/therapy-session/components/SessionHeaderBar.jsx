@@ -42,9 +42,9 @@ export function SessionHeaderBar({
 
   return (
     <div className="bg-card border border-border rounded-xl p-3.5 sm:p-4 shadow-sm">
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-0.5">
         {/* Identifikasi Pasien dan Latihan */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 flex-1" data-tour="session-header-patient">
           <div className="h-10 w-10 rounded-lg bg-primary-100 flex items-center justify-center text-primary-700 shrink-0">
             <Hand className="h-5 w-5" />
           </div>
@@ -80,7 +80,7 @@ export function SessionHeaderBar({
                 </h2>
               )}
 
-              <span className="text-xs text-muted-foreground shrink-0 hidden md:inline">
+              <span className="text-xs text-muted-foreground shrink-0 hidden 2xl:inline">
                 (No. RM: {rmNumber})
               </span>
 
@@ -103,14 +103,15 @@ export function SessionHeaderBar({
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5 truncate">
+              <span className="2xl:hidden">No. RM: {rmNumber} &bull; </span>
               Program Latihan: <span className="font-medium text-foreground">{exerciseName}</span>
             </p>
           </div>
         </div>
 
         {/* Indikator Telemetri & Tombol Aksi */}
-        <div className="flex items-center flex-wrap gap-2 sm:gap-3 text-xs border-t xl:border-t-0 pt-2.5 xl:pt-0 border-border w-full xl:w-auto justify-between sm:justify-end">
+        <div className="flex items-center flex-wrap sm:flex-nowrap gap-2 sm:gap-2.5 text-xs border-t lg:border-t-0 pt-2.5 lg:pt-0 border-border w-full lg:w-auto justify-between sm:justify-end shrink-0">
           {/* Telemetri Kamera & Respons */}
           <div className="flex items-center gap-3 bg-secondary-50/70 border border-border/80 px-3 py-1.5 rounded-lg shrink-0">
             
@@ -143,6 +144,7 @@ export function SessionHeaderBar({
             onStartSession && (
               <Button
                 type="button"
+                data-tour="btn-start-session"
                 disabled={!isCameraActive}
                 onClick={onStartSession}
                 className={`font-bold text-xs h-9 px-4 shadow-sm flex items-center gap-1.5 shrink-0 transition-all ${

@@ -280,6 +280,8 @@ export default function TherapySessionPage() {
             onStopCamera={handleStopCamera}
             onOpenPhoneConnectModal={() => setIsPhoneModalOpen(true)}
             isPhoneConnected={isPhoneConnected}
+            sessionStatus={session.sessionStatus}
+            onStartSession={handleStartSession}
           />
 
           <KinematicFeedbackBanner
@@ -290,7 +292,7 @@ export default function TherapySessionPage() {
         </div>
 
         {/* Kolom Kanan: Panel Metrik Real-Time & Target Klinis (5 Kolom Grid) */}
-        <div className="xl:col-span-5 space-y-3">
+        <div className="xl:col-span-5 space-y-3" data-tour="metrics-panel">
           {/* Status Kualitas & Fase Gerakan */}
           <QualityStatusCard
             quality={session.liveMetrics.quality}

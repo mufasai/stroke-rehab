@@ -1,5 +1,5 @@
 import { useCurrentTime } from '@/hooks/useCurrentTime'
-import { Menu } from 'lucide-react'
+import { Menu, HelpCircle } from 'lucide-react'
 
 const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
@@ -41,6 +41,15 @@ export function Header({ therapistName = "Aisyah Putri, S.Ft., Ftr.", onOpenMobi
 
         {/* Telemetry info and Therapist info */}
         <div className="flex items-center gap-2.5 sm:gap-4 md:gap-6">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('open-coach-marks'))}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-secondary-50/80 hover:bg-secondary-100 text-xs font-medium text-foreground transition-colors cursor-pointer"
+            title="Lihat panduan singkat penggunaan aplikasi"
+          >
+            <HelpCircle className="size-3.5 text-primary-600" />
+            <span className="hidden sm:inline">Panduan</span>
+          </button>
           {/* Hari / Tanggal (Hidden on mobile < 640px) */}
           <div className="text-right hidden sm:block">
             <div className="text-[10px] md:text-xs text-muted-foreground mb-0.5">
